@@ -1024,6 +1024,15 @@ class SyncAPIClient(BaseClient[httpx.Client, Stream[Any]]):
             except Exception as err:
                 log.debug("Encountered Exception", exc_info=True)
 
+                exc_class = err.__class__
+                exc_module = exc_class.__module__
+                exc_name = exc_class.__name__
+
+                # Celery task termination (don't import celery - check by name)
+                # Examples: SoftTimeLimitExceeded, TimeLimitExceeded, Terminated
+                if exc_module.startswith("celery") and ("Limit" in exc_name or "Terminated" in exc_name):
+                    raise
+
                 if remaining_retries > 0:
                     self._sleep_for_retry(
                         retries_taken=retries_taken,
